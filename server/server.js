@@ -216,7 +216,11 @@ async function handleRequest(req, res) {
       return
     }
     const db = await readDb()
-    sendJson(res, 200, db.items.map((item) => withRemaining(item, db.bookings)))
+    sendJson(
+      res,
+      200,
+      db.items.map((item) => withRemaining(item, db.bookings)),
+    )
     return
   }
 
