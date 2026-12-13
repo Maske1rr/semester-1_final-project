@@ -142,7 +142,11 @@
 
       <section class="section bookings" aria-labelledby="bookings-title">
         <h2 class="section__title" id="bookings-title">Заявки</h2>
-        <p class="status" id="bookings-empty" data-testid="bookings-empty">Заявок пока нет.</p>
+        <p class="status" id="bookings-status" role="status" data-testid="bookings-status"></p>
+        <button class="button" id="bookings-retry" type="button" hidden>Повторить</button>
+        <p class="status" id="bookings-empty" hidden data-testid="bookings-empty">
+          Заявок пока нет.
+        </p>
         <ul class="bookings__list" id="bookings-list" data-testid="bookings-list"></ul>
       </section>
     </main>

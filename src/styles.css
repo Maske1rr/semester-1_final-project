@@ -177,6 +177,29 @@ body {
   margin: 0 0 var(--space-2);
 }
 
+.booking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.booking__title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.booking__text {
+  margin: 0;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.booking__cancel {
+  align-self: flex-start;
+}
+
 .form {
   display: flex;
   flex-direction: column;

@@ -1,9 +1,9 @@
 // Состояние интерфейса и обработка действий. R2–R6.
-import { createBooking, getItems } from '../api/client.ts'
+import { cancelBooking, createBooking, getBookings, getItems } from '../api/client.ts'
 import { ItemCard } from '../components/item-card.ts'
 import { CATEGORY_LABELS, FEATURE_LABEL } from '../domain/rules.ts'
 import { checkComment, checkEmail, checkName, checkQuantityText } from '../domain/validation.ts'
-import type { CatalogItem } from '../models/types.ts'
+import type { Booking, CatalogItem } from '../models/types.ts'
 import { loadDraft, removeDraft, saveDraft } from '../storage/draft.ts'
 import { loadFilters, saveFilters } from '../storage/filters.ts'
 
@@ -42,7 +42,13 @@ const draftSave = getElement('draft-save', HTMLButtonElement)
 const formClear = getElement('form-clear', HTMLButtonElement)
 const formMessage = getElement('form-message', HTMLElement)
 
+const bookingsStatus = getElement('bookings-status', HTMLElement)
+const bookingsRetry = getElement('bookings-retry', HTMLButtonElement)
+const bookingsEmpty = getElement('bookings-empty', HTMLElement)
+const bookingsList = getElement('bookings-list', HTMLUListElement)
+
 let items: CatalogItem[] = []
+let bookings: Booking[] = []
 let selectedId = ''
 let isSubmitting = false
 
@@ -133,6 +139,102 @@ async function loadCatalog(): Promise<boolean> {
   renderCatalog()
   renderDetails()
   return loaded
+}
+
+function addBookingText(listItem: HTMLElement, className: string, text: string): void {
+  const element = document.createElement('p')
+  element.className = className
+  element.textContent = text
+  listItem.append(element)
+}
+
+function renderBookings(): void {
+  bookingsEmpty.hidden = bookings.length > 0
+  bookingsList.replaceChildren()
+  for (const booking of bookings) {
+    const item = items.find((oneItem) => oneItem.id === booking.itemId)
+    const title = item === undefined ? booking.itemId : item.title
+    const status = booking.status === 'active' ? 'Активна' : 'Отменена'
+    const date = new Date(booking.createdAt).toLocaleString('ru-RU')
+
+    const listItem = document.createElement('li')
+    listItem.className = 'booking'
+    listItem.dataset.testid = 'booking-item'
+    addBookingText(listItem, 'booking__title', `${title}, ${booking.quantity} шт.`)
+    addBookingText(listItem, 'booking__text', `${booking.name}, ${booking.email}`)
+    if (booking.comment !== '') {
+      addBookingText(listItem, 'booking__text', `Комментарий: ${booking.comment}`)
+    }
+    addBookingText(listItem, 'booking__text', `Статус: ${status}. Создана: ${date}`)
+
+    if (booking.status === 'active') {
+      const button = document.createElement('button')
+      button.className = 'button booking__cancel'
+      button.type = 'button'
+      button.textContent = 'Отменить'
+      button.dataset.id = booking.id
+      button.dataset.testid = 'booking-cancel'
+      listItem.append(button)
+    }
+    bookingsList.append(listItem)
+  }
+}
+
+async function loadBookings(): Promise<boolean> {
+  bookingsStatus.textContent = 'Загрузка заявок...'
+  bookingsRetry.hidden = true
+  let loaded = false
+  try {
+    bookings = await getBookings()
+    bookingsStatus.textContent = ''
+    loaded = true
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'неизвестная ошибка'
+    bookingsStatus.textContent = `Не удалось загрузить заявки: ${message}.`
+    bookingsRetry.hidden = false
+  }
+  renderBookings()
+  return loaded
+}
+
+async function refreshData(): Promise<boolean> {
+  const catalogLoaded = await loadCatalog()
+  const bookingsLoaded = await loadBookings()
+  return catalogLoaded && bookingsLoaded
+}
+
+async function handleCancel(button: HTMLButtonElement): Promise<void> {
+  const id = button.dataset.id
+  if (id === undefined) {
+    return
+  }
+  button.disabled = true
+  bookingsStatus.textContent = 'Отмена заявки...'
+  try {
+    await cancelBooking(id)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'неизвестная ошибка'
+    bookingsStatus.textContent = `Заявка не отменена: ${message}`
+    button.disabled = false
+    return
+  }
+  const loaded = await refreshData()
+  if (loaded) {
+    bookingsStatus.textContent = 'Заявка отменена.'
+  } else {
+    bookingsStatus.textContent =
+      'Заявка отменена, но обновить данные не удалось. Нажмите «Повторить».'
+  }
+}
+
+function handleBookingsClick(event: Event): void {
+  if (!(event.target instanceof HTMLElement)) {
+    return
+  }
+  const button = event.target.closest('.booking__cancel')
+  if (button instanceof HTMLButtonElement) {
+    void handleCancel(button)
+  }
 }
 
 function storeFilters(): void {
@@ -247,10 +349,10 @@ async function handleSubmit(event: Event): Promise<void> {
     clearFields()
     removeDraft()
     formMessage.textContent = `Заявка создана: ${item.title}, ${booking.quantity} шт.`
-    const loaded = await loadCatalog()
+    const loaded = await refreshData()
     if (!loaded) {
       formMessage.textContent =
-        'Заявка создана, но обновить данные не удалось. Нажмите «Повторить» в каталоге.'
+        'Заявка создана, но обновить данные не удалось. Нажмите «Повторить».'
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'неизвестная ошибка'
@@ -314,5 +416,10 @@ export function startController(): void {
   draftSave.addEventListener('click', handleDraftSave)
   formClear.addEventListener('click', handleFormClear)
 
-  void loadCatalog()
+  bookingsRetry.addEventListener('click', () => {
+    void loadBookings()
+  })
+  bookingsList.addEventListener('click', handleBookingsClick)
+
+  void refreshData()
 }
