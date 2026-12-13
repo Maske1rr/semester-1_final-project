@@ -1,5 +1,244 @@
+:root {
+  --color-bg: #f5f3fa;
+  --color-surface: #fff;
+  --color-text: #1e1b2e;
+  --color-muted: #625d73;
+  --color-border: #ddd6ee;
+  --color-accent: #6d28d9;
+  --color-accent-dark: #5b21b6;
+  --color-error: #b91c1c;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --radius: 8px;
+  --font-main: system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
-  margin: 2rem;
-  font-family: system-ui, sans-serif;
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-main);
   line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.header__logo {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+}
+
+.header__title {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.header__text {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.page {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-3);
+}
+
+.section {
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.section__title {
+  margin: 0 0 var(--space-3);
+  font-size: 1.25rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+
+.filters__field {
+  flex: 1 1 200px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field__label {
+  font-weight: 600;
+}
+
+.field__error {
+  margin: 0;
+  color: var(--color-error);
+}
+
+.input {
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.input--area {
+  resize: vertical;
+}
+
+.button {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-accent-dark);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.button:hover {
+  background: var(--color-bg);
+}
+
+.button--primary {
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.button--primary:hover {
+  background: var(--color-accent-dark);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.status {
+  margin: var(--space-3) 0 0;
+  color: var(--color-muted);
+}
+
+.catalog__list,
+.bookings__list {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.details__title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.1rem;
+}
+
+.details__text {
+  margin: 0 0 var(--space-2);
+}
+
+.booking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.booking__title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.booking__text {
+  margin: 0;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.booking__cancel {
+  align-self: flex-start;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.form__item {
+  margin: 0;
+  font-weight: 600;
+}
+
+.form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.footer {
+  padding: var(--space-4) var(--space-3);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+@media (width >= 900px) {
+  .page {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .catalog {
+    grid-row: span 2;
+  }
+
+  .bookings {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
 }
