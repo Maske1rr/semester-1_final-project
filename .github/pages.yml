@@ -1,0 +1,38 @@
+name: Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: mkdir -p _site/docs/screenshots
+      - run: cp docs/screenshots/*.jpg _site/docs/screenshots/
+      - run: echo "<p><a href=\"$REPO_URL\">Репозиторий</a>, <a href=\"$REPO_URL/releases\">выпуски</a></p>" > _site/index.html
+      - run: npx --yes marked@15 -i README.md >> _site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
