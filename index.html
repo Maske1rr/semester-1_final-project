@@ -3,14 +3,145 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Старт семестрового проекта</title>
+    <title>Объектив</title>
   </head>
   <body>
-    <main>
-      <h1>Стартовый проект</h1>
-      <p id="startup-status">Модуль TypeScript ещё не подключён.</p>
-      <p>Задание и требования находятся в README.md.</p>
+    <header class="header">
+      <img class="header__logo" src="/src/assets/logo.svg" alt="Логотип: фотоаппарат" />
+      <div>
+        <h1 class="header__title">Объектив</h1>
+        <p class="header__text">Бронирование камер, объективов и света для учебной съемки.</p>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="section catalog" aria-labelledby="catalog-title">
+        <h2 class="section__title" id="catalog-title">Каталог</h2>
+
+        <div class="filters">
+          <div class="field filters__field">
+            <label class="field__label" for="search">Поиск по названию</label>
+            <input class="input" id="search" type="search" data-testid="search-input" />
+          </div>
+          <div class="field filters__field">
+            <label class="field__label" for="category">Категория</label>
+            <select class="input" id="category" data-testid="category-select">
+              <option value="">Все категории</option>
+              <option value="cameras">Камеры</option>
+              <option value="lenses">Объективы</option>
+              <option value="light">Свет</option>
+            </select>
+          </div>
+          <button class="button" id="filters-reset" type="button" data-testid="filters-reset">
+            Сбросить фильтры
+          </button>
+        </div>
+
+        <p class="status" id="catalog-count" aria-live="polite" data-testid="catalog-count">
+          Найдено: 0
+        </p>
+        <p class="status" id="catalog-status" role="status" data-testid="catalog-status">
+          Каталог пока пуст.
+        </p>
+        <ul class="catalog__list" id="catalog-list" data-testid="catalog-list"></ul>
+      </section>
+
+      <section class="section details" aria-labelledby="details-title" data-testid="details">
+        <h2 class="section__title" id="details-title">Подробности</h2>
+        <p class="status" id="details-empty">Выберите комплект в каталоге.</p>
+      </section>
+
+      <section class="section" aria-labelledby="booking-title">
+        <h2 class="section__title" id="booking-title">Бронирование</h2>
+
+        <form class="form" id="booking-form" novalidate data-testid="booking-form">
+          <p class="form__item" id="form-item" data-testid="form-item">Комплект не выбран</p>
+
+          <div class="field">
+            <label class="field__label" for="name">Имя</label>
+            <input
+              class="input"
+              id="name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              aria-describedby="name-error"
+              data-testid="input-name"
+            />
+            <p class="field__error" id="name-error"></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="email">Email</label>
+            <input
+              class="input"
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              aria-describedby="email-error"
+              data-testid="input-email"
+            />
+            <p class="field__error" id="email-error"></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="quantity">Количество комплектов</label>
+            <input
+              class="input"
+              id="quantity"
+              name="quantity"
+              type="number"
+              min="1"
+              max="5"
+              step="1"
+              value="1"
+              aria-describedby="quantity-error"
+              data-testid="input-quantity"
+            />
+            <p class="field__error" id="quantity-error"></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="comment">Комментарий (необязательно)</label>
+            <textarea
+              class="input input--area"
+              id="comment"
+              name="comment"
+              rows="3"
+              aria-describedby="comment-error"
+              data-testid="input-comment"
+            ></textarea>
+            <p class="field__error" id="comment-error"></p>
+          </div>
+
+          <div class="form__actions">
+            <button class="button button--primary" type="submit" data-testid="submit-button">
+              Забронировать
+            </button>
+            <button class="button" id="draft-save" type="button" data-testid="draft-save">
+              Сохранить черновик
+            </button>
+            <button class="button" id="form-clear" type="button" data-testid="form-clear">
+              Очистить форму
+            </button>
+          </div>
+
+          <p class="status" id="form-message" role="status" data-testid="form-message"></p>
+        </form>
+      </section>
+
+      <section class="section bookings" aria-labelledby="bookings-title">
+        <h2 class="section__title" id="bookings-title">Заявки</h2>
+        <p class="status" id="bookings-empty" data-testid="bookings-empty">Заявок пока нет.</p>
+        <ul class="bookings__list" id="bookings-list" data-testid="bookings-list"></ul>
+      </section>
     </main>
+
+    <footer class="footer">
+      <p>Учебный проект, тема 02. Все данные вымышленные.</p>
+    </footer>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
