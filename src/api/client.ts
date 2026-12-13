@@ -1,5 +1,6 @@
 // HTTP-клиент. R3, R5, R8; проверка U4.
-import type { Booking, BookingInput, CatalogItem, Category } from '../models/types.ts'
+import { isCategory, isObject } from '../domain/validation.ts'
+import type { Booking, BookingInput, CatalogItem } from '../models/types.ts'
 
 export class ApiError extends Error {
   status: number
@@ -10,14 +11,6 @@ export class ApiError extends Error {
     this.status = status
     this.code = code
   }
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function isCategory(value: unknown): value is Category {
-  return value === 'cameras' || value === 'lenses' || value === 'light'
 }
 
 export function isCatalogItem(value: unknown): value is CatalogItem {

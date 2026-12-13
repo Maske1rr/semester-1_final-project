@@ -1,8 +1,11 @@
 // Состояние интерфейса и обработка действий. R2–R6.
-import { getItems } from '../api/client.ts'
+import { createBooking, getItems } from '../api/client.ts'
 import { ItemCard } from '../components/item-card.ts'
 import { CATEGORY_LABELS, FEATURE_LABEL } from '../domain/rules.ts'
+import { checkComment, checkEmail, checkName, checkQuantityText } from '../domain/validation.ts'
 import type { CatalogItem } from '../models/types.ts'
+import { loadDraft, removeDraft, saveDraft } from '../storage/draft.ts'
+import { loadFilters, saveFilters } from '../storage/filters.ts'
 
 function getElement<T extends HTMLElement>(id: string, type: { new (): T }): T {
   const element = document.getElementById(id)
@@ -15,6 +18,7 @@ function getElement<T extends HTMLElement>(id: string, type: { new (): T }): T {
 const searchInput = getElement('search', HTMLInputElement)
 const categorySelect = getElement('category', HTMLSelectElement)
 const filtersReset = getElement('filters-reset', HTMLButtonElement)
+const filtersMessage = getElement('filters-message', HTMLElement)
 const catalogCount = getElement('catalog-count', HTMLElement)
 const catalogStatus = getElement('catalog-status', HTMLElement)
 const catalogRetry = getElement('catalog-retry', HTMLButtonElement)
@@ -22,10 +26,25 @@ const catalogEmpty = getElement('catalog-empty', HTMLElement)
 const emptyReset = getElement('empty-reset', HTMLButtonElement)
 const catalogList = getElement('catalog-list', HTMLUListElement)
 const detailsBody = getElement('details-body', HTMLElement)
+
+const bookingForm = getElement('booking-form', HTMLFormElement)
 const formItem = getElement('form-item', HTMLElement)
+const nameInput = getElement('name', HTMLInputElement)
+const emailInput = getElement('email', HTMLInputElement)
+const quantityInput = getElement('quantity', HTMLInputElement)
+const commentInput = getElement('comment', HTMLTextAreaElement)
+const nameError = getElement('name-error', HTMLElement)
+const emailError = getElement('email-error', HTMLElement)
+const quantityError = getElement('quantity-error', HTMLElement)
+const commentError = getElement('comment-error', HTMLElement)
+const submitButton = getElement('submit-button', HTMLButtonElement)
+const draftSave = getElement('draft-save', HTMLButtonElement)
+const formClear = getElement('form-clear', HTMLButtonElement)
+const formMessage = getElement('form-message', HTMLElement)
 
 let items: CatalogItem[] = []
 let selectedId = ''
+let isSubmitting = false
 
 function getSelectedItem(): CatalogItem | undefined {
   return items.find((item) => item.id === selectedId)
@@ -88,12 +107,14 @@ function renderDetails(): void {
   formItem.textContent = `Выбран: ${item.title}`
 }
 
-async function loadCatalog(): Promise<void> {
+async function loadCatalog(): Promise<boolean> {
   catalogStatus.textContent = 'Загрузка каталога...'
   catalogRetry.hidden = true
+  let loaded = false
   try {
     items = await getItems()
     catalogStatus.textContent = items.length === 0 ? 'Каталог пуст.' : ''
+    loaded = true
   } catch (error) {
     const message = error instanceof Error ? error.message : 'неизвестная ошибка'
     if (items.length > 0) {
@@ -103,14 +124,42 @@ async function loadCatalog(): Promise<void> {
     }
     catalogRetry.hidden = false
   }
+
+  if (loaded && selectedId !== '' && getSelectedItem() === undefined) {
+    selectedId = ''
+    formMessage.textContent =
+      'Выбранный комплект больше недоступен. Остальные поля сохранены, выберите другой.'
+  }
   renderCatalog()
   renderDetails()
+  return loaded
+}
+
+function storeFilters(): void {
+  filtersMessage.textContent = saveFilters({
+    search: searchInput.value,
+    category: categorySelect.value,
+  })
+}
+
+function handleFiltersChange(): void {
+  renderCatalog()
+  storeFilters()
 }
 
 function resetFilters(): void {
   searchInput.value = ''
   categorySelect.value = ''
-  renderCatalog()
+  handleFiltersChange()
+}
+
+function restoreFilters(): void {
+  const result = loadFilters()
+  filtersMessage.textContent = result.error
+  if (result.filters !== null) {
+    searchInput.value = result.filters.search
+    categorySelect.value = result.filters.category
+  }
 }
 
 function handleSelect(event: Event): void {
@@ -129,14 +178,141 @@ function handleSelect(event: Event): void {
   renderDetails()
 }
 
+function readValue(formData: FormData, name: string): string {
+  const value = formData.get(name)
+  return typeof value === 'string' ? value : ''
+}
+
+function showFieldError(
+  input: HTMLInputElement | HTMLTextAreaElement,
+  errorElement: HTMLElement,
+  message: string,
+): void {
+  errorElement.textContent = message
+  input.setAttribute('aria-invalid', String(message !== ''))
+}
+
+function clearFields(): void {
+  nameInput.value = ''
+  emailInput.value = ''
+  quantityInput.value = '1'
+  commentInput.value = ''
+  showFieldError(nameInput, nameError, '')
+  showFieldError(emailInput, emailError, '')
+  showFieldError(quantityInput, quantityError, '')
+  showFieldError(commentInput, commentError, '')
+}
+
+async function handleSubmit(event: Event): Promise<void> {
+  event.preventDefault()
+  if (isSubmitting) {
+    return
+  }
+
+  const formData = new FormData(bookingForm)
+  const name = readValue(formData, 'name')
+  const email = readValue(formData, 'email')
+  const quantityText = readValue(formData, 'quantity')
+  const comment = readValue(formData, 'comment')
+
+  showFieldError(nameInput, nameError, checkName(name))
+  showFieldError(emailInput, emailError, checkEmail(email))
+  showFieldError(quantityInput, quantityError, checkQuantityText(quantityText))
+  showFieldError(commentInput, commentError, checkComment(comment))
+
+  const item = getSelectedItem()
+  if (item === undefined) {
+    formMessage.textContent = 'Выберите комплект в каталоге.'
+    return
+  }
+
+  const firstInvalid = bookingForm.querySelector('[aria-invalid="true"]')
+  if (firstInvalid instanceof HTMLElement) {
+    formMessage.textContent = 'Исправьте ошибки в форме.'
+    firstInvalid.focus()
+    return
+  }
+
+  isSubmitting = true
+  submitButton.disabled = true
+  formMessage.textContent = 'Отправка заявки...'
+  try {
+    const booking = await createBooking({
+      itemId: item.id,
+      name,
+      email,
+      quantity: Number(quantityText.trim()),
+      comment,
+    })
+    clearFields()
+    removeDraft()
+    formMessage.textContent = `Заявка создана: ${item.title}, ${booking.quantity} шт.`
+    const loaded = await loadCatalog()
+    if (!loaded) {
+      formMessage.textContent =
+        'Заявка создана, но обновить данные не удалось. Нажмите «Повторить» в каталоге.'
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'неизвестная ошибка'
+    formMessage.textContent = `Заявка не создана: ${message}`
+  } finally {
+    isSubmitting = false
+    submitButton.disabled = false
+  }
+}
+
+function handleDraftSave(): void {
+  const error = saveDraft({
+    itemId: selectedId,
+    name: nameInput.value,
+    email: emailInput.value,
+    quantity: quantityInput.value,
+    comment: commentInput.value,
+  })
+  formMessage.textContent = error === '' ? 'Черновик сохранен.' : error
+}
+
+function handleFormClear(): void {
+  clearFields()
+  selectedId = ''
+  removeDraft()
+  updateSelection()
+  renderDetails()
+  formMessage.textContent = 'Форма очищена.'
+}
+
+function restoreDraft(): void {
+  const result = loadDraft()
+  formMessage.textContent = result.error
+  if (result.draft === null) {
+    return
+  }
+  selectedId = result.draft.itemId
+  nameInput.value = result.draft.name
+  emailInput.value = result.draft.email
+  quantityInput.value = result.draft.quantity
+  commentInput.value = result.draft.comment
+  formMessage.textContent = 'Черновик восстановлен.'
+}
+
 export function startController(): void {
-  searchInput.addEventListener('input', renderCatalog)
-  categorySelect.addEventListener('change', renderCatalog)
+  restoreFilters()
+  restoreDraft()
+
+  searchInput.addEventListener('input', handleFiltersChange)
+  categorySelect.addEventListener('change', handleFiltersChange)
   filtersReset.addEventListener('click', resetFilters)
   emptyReset.addEventListener('click', resetFilters)
   catalogRetry.addEventListener('click', () => {
     void loadCatalog()
   })
   catalogList.addEventListener('item-select', handleSelect)
+
+  bookingForm.addEventListener('submit', (event) => {
+    void handleSubmit(event)
+  })
+  draftSave.addEventListener('click', handleDraftSave)
+  formClear.addEventListener('click', handleFormClear)
+
   void loadCatalog()
 }
