@@ -1,11 +1,21 @@
 import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { extname, join, resolve } from 'node:path'
 import { getRemaining, canBook } from '../src/domain/availability.ts'
 import { checkComment, checkEmail, checkName, checkQuantity } from '../src/domain/validation.ts'
-import { PORT } from './config.js'
+import { DIST_DIR, PORT } from './config.js'
 import { readDb, writeDb } from './storage.js'
 
 const BOOKING_FIELDS = ['itemId', 'name', 'email', 'quantity', 'comment']
+
+const CONTENT_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json; charset=utf-8',
+}
 
 function sendJson(res, status, data) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
@@ -174,6 +184,29 @@ async function cancelBooking(req, res, id) {
   sendJson(res, 200, booking)
 }
 
+async function sendStatic(req, res, path) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    sendMethodNotAllowed(res, 'GET, HEAD')
+    return
+  }
+  const distPath = resolve(DIST_DIR)
+  const filePath = resolve(join(distPath, path === '/' ? 'index.html' : path))
+  if (!filePath.startsWith(distPath)) {
+    sendError(res, 404, 'NOT_FOUND', 'Файл не найден')
+    return
+  }
+  let data
+  try {
+    data = await readFile(filePath)
+  } catch {
+    sendError(res, 404, 'NOT_FOUND', 'Файл не найден')
+    return
+  }
+  const contentType = CONTENT_TYPES[extname(filePath)] ?? 'application/octet-stream'
+  res.writeHead(200, { 'Content-Type': contentType })
+  res.end(req.method === 'HEAD' ? undefined : data)
+}
+
 async function handleRequest(req, res) {
   const path = new URL(req.url, 'http://localhost').pathname
 
@@ -227,7 +260,12 @@ async function handleRequest(req, res) {
     return
   }
 
-  sendError(res, 404, 'NOT_FOUND', 'Маршрут не найден')
+  if (path.startsWith('/api/')) {
+    sendError(res, 404, 'NOT_FOUND', 'Маршрут не найден')
+    return
+  }
+
+  await sendStatic(req, res, path)
 }
 
 const server = createServer(async (req, res) => {
