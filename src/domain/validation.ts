@@ -1,12 +1,5 @@
 // Проверка входных данных. R4, R6, R8; проверки U2–U3.
-import {
-  COMMENT_MAX,
-  EMAIL_MAX,
-  NAME_MAX,
-  NAME_MIN,
-  QUANTITY_MAX,
-  QUANTITY_MIN,
-} from './rules.ts'
+import { COMMENT_MAX, EMAIL_MAX, NAME_MAX, NAME_MIN, QUANTITY_MAX, QUANTITY_MIN } from './rules.ts'
 
 export function checkName(value: string): string {
   const name = value.trim()
