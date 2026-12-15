@@ -14,7 +14,7 @@ export type DraftResult = {
   error: string
 }
 
-const DRAFT_KEY = 'obektiv-draft'
+const DRAFT_KEY = 'booking-draft:defense'
 
 function isDraft(value: unknown): value is Draft {
   return (
