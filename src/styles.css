@@ -223,6 +223,18 @@ body {
   text-align: center;
 }
 
+@media (max-width: 480px) {
+  .form__actions {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .form__actions .button {
+    width: 100%;
+  }
+}
+
 @media (width >= 900px) {
   .page {
     grid-template-columns: 2fr 1fr;

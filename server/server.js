@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join, resolve } from 'node:path'
 import { getRemaining, canBook } from '../src/domain/availability.ts'
-import { checkComment, checkEmail, checkName, checkQuantity } from '../src/domain/validation.ts'
+import { checkComment, checkEmail, checkName } from '../src/domain/validation.ts'
 import { DIST_DIR, PORT } from './config.js'
 import { readDb, writeDb } from './storage.js'
 
@@ -52,6 +52,13 @@ function withRemaining(item, bookings) {
   return { ...item, remaining: getRemaining(item, bookings) }
 }
 
+function checkServerQuantity(value) {
+  if (!Number.isInteger(value) || value < 1 || value > 3) {
+    return 'Количество: целое число от 1 до 3'
+  }
+  return ''
+}
+
 function checkBookingBody(body) {
   if (!isObject(body)) {
     return 'Тело запроса должно быть объектом'
@@ -79,9 +86,12 @@ function checkBookingBody(body) {
   if (typeof body.quantity !== 'number') {
     return 'Поле quantity должно быть числом'
   }
-  if (checkQuantity(body.quantity) !== '') {
-    return checkQuantity(body.quantity)
+
+  const quantityError = checkServerQuantity(body.quantity)
+  if (quantityError !== '') {
+    return quantityError
   }
+
   if (body.comment !== undefined) {
     if (typeof body.comment !== 'string') {
       return 'Поле comment должно быть строкой'

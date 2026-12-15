@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ru">
   <head>
@@ -113,10 +114,14 @@
               id="comment"
               name="comment"
               rows="3"
-              aria-describedby="comment-error"
+              maxlength="200"
+              aria-describedby="comment-error comment-counter"
               data-testid="input-comment"
             ></textarea>
             <p class="field__error" id="comment-error"></p>
+            <p class="status" id="comment-counter" aria-live="polite">
+              Комментарий: 0 / 200
+            </p>
           </div>
 
           <div class="form__actions">

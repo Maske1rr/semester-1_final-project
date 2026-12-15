@@ -37,6 +37,7 @@ const nameError = getElement('name-error', HTMLElement)
 const emailError = getElement('email-error', HTMLElement)
 const quantityError = getElement('quantity-error', HTMLElement)
 const commentError = getElement('comment-error', HTMLElement)
+const commentCounter = getElement('comment-counter', HTMLElement)
 const submitButton = getElement('submit-button', HTMLButtonElement)
 const draftSave = getElement('draft-save', HTMLButtonElement)
 const formClear = getElement('form-clear', HTMLButtonElement)
@@ -59,9 +60,17 @@ function getSelectedItem(): CatalogItem | undefined {
 function getFilteredItems(): CatalogItem[] {
   const search = searchInput.value.trim().toLowerCase()
   const category = categorySelect.value
+
   return items.filter((item) => {
-    const matchesSearch = item.title.toLowerCase().includes(search)
-    const matchesCategory = category === '' || item.category === category
+    const title = item.title.toLowerCase()
+    const description = (item.feature ?? '').toLowerCase()
+
+    const matchesSearch =
+      title.includes(search) || description.includes(search)
+
+    const matchesCategory =
+      !category || item.category === category
+
     return matchesSearch && matchesCategory
   })
 }
@@ -293,12 +302,17 @@ function showFieldError(
   errorElement.textContent = message
   input.setAttribute('aria-invalid', String(message !== ''))
 }
+function updateCommentCounter(): void {
+  commentCounter.textContent =
+    `Комментарий: ${commentInput.value.length} / 200`
+}
 
 function clearFields(): void {
   nameInput.value = ''
   emailInput.value = ''
   quantityInput.value = '1'
   commentInput.value = ''
+  updateCommentCounter()
   showFieldError(nameInput, nameError, '')
   showFieldError(emailInput, emailError, '')
   showFieldError(quantityInput, quantityError, '')
@@ -389,6 +403,7 @@ function restoreDraft(): void {
   if (result.draft === null) {
     return
   }
+  
   selectedId = result.draft.itemId
   nameInput.value = result.draft.name
   emailInput.value = result.draft.email
@@ -400,7 +415,8 @@ function restoreDraft(): void {
 export function startController(): void {
   restoreFilters()
   restoreDraft()
-
+commentInput.addEventListener('input', updateCommentCounter)
+updateCommentCounter()
   searchInput.addEventListener('input', handleFiltersChange)
   categorySelect.addEventListener('change', handleFiltersChange)
   filtersReset.addEventListener('click', resetFilters)
