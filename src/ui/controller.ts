@@ -59,9 +59,17 @@ function getSelectedItem(): CatalogItem | undefined {
 function getFilteredItems(): CatalogItem[] {
   const search = searchInput.value.trim().toLowerCase()
   const category = categorySelect.value
+
   return items.filter((item) => {
-    const matchesSearch = item.title.toLowerCase().includes(search)
-    const matchesCategory = category === '' || item.category === category
+    const title = item.title.toLowerCase()
+    const description = (item.feature ?? '').toLowerCase()
+
+    const matchesSearch =
+      title.includes(search) || description.includes(search)
+
+    const matchesCategory =
+      !category || item.category === category
+
     return matchesSearch && matchesCategory
   })
 }
